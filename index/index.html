@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра на удачу</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: white;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: all 0.5s;
+        }
+        
+        body.inverted {
+            background: black;
+            color: white;
+            filter: invert(1);
+        }
+        
+        body.cosmic {
+            background: #0a0a2a;
+            color: #fff;
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 5px),
+                            radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 3px),
+                            radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 4px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+        }
+        
+        body.void {
+            background: #000;
+            color: #fff;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e0e0e0;
+            transition: all 0.5s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        body.inverted .container,
+        body.cosmic .container,
+        body.void .container {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #444;
+        }
+        
+        .black-hole {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: black;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.9);
+            z-index: 10;
+        }
+        
+        .black-hole.active {
+            animation: blackHole 5s forwards;
+        }
+        
+        @keyframes blackHole {
+            0% { width: 0; height: 0; box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.9); }
+            100% { width: 300px; height: 300px; box-shadow: 0 0 50px 20px rgba(0, 0, 0, 0.9); }
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 20;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        body.inverted h1,
+        body.cosmic h1,
+        body.void h1 {
+            color: #fff;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        
+        .coins {
+            color: #e67e22;
+            font-weight: bold;
+        }
+        
+        .cooldown {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .save-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .save-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .result-area {
+            text-align: center;
+            margin: 30px 0;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 20;
+        }
+        
+        .result-label {
+            font-size: 18px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .result {
+            font-size: 36px;
+            font-weight: bold;
+            padding: 15px 30px;
+            margin: 10px 0;
+            transition: all 0.3s;
+            text-align: center;
+            width: 100%;
+        }
+        
+        .spin-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 22px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+            position: relative;
+            z-index: 20;
+        }
+        
+        .spin-btn:hover:not(:disabled) {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+        
+        .spin-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .decoration {
+            display: inline-block;
+            margin-left: 10px;
+            font-size: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            gap: 10px;
+            position: relative;
+            z-index: 20;
+        }
+        
+        .tab-btn {
+            background: #e0e0e0;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        body.inverted .tab-btn,
+        body.cosmic .tab-btn,
+        body.void .tab-btn {
+            background: #444;
+            color: white;
+        }
+        
+        .tab-btn.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .shop-items {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        
+        .shop-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e0e0e0;
+        }
+        
+        body.inverted .shop-item,
+        body.cosmic .shop-item,
+        body.void .shop-item {
+            background: #222;
+            border: 1px solid #444;
+        }
+        
+        .shop-btn {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+        
+        .shop-btn:hover:not(:disabled) {
+            background: #27ae60;
+        }
+        
+        .shop-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .inventory-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        body.inverted .inventory-item,
+        body.cosmic .inventory-item,
+        body.void .inventory-item {
+            background: #222;
+            border: 1px solid #444;
+        }
+        
+        .inventory-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sphere {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 auto 5px;
+        }
+        
+        .craft-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        body.inverted .craft-item,
+        body.cosmic .craft-item,
+        body.void .craft-item {
+            background: #222;
+            border: 1px solid #444;
+        }
+        
+        .craft-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .craft-recipe {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .craft-sphere {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .craft-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .craft-btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .discovered {
+            margin-top: 30px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        body.inverted .discovered,
+        body.cosmic .discovered,
+        body.void .discovered {
+            background: #222;
+            border: 1px solid #444;
+        }
+        
+        .discovered h3 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        body.inverted .discovered h3,
+        body.cosmic .discovered h3,
+        body.void .discovered h3 {
+            color: #fff;
+        }
+        
+        .items-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .item {
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+            background: #f1f1f1;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        body.inverted .item,
+        body.cosmic .item,
+        body.void .item {
+            background: #333;
+        }
+        
+        .item-chance {
+            font-size: 12px;
+            color: #7f8c8d;
+            background: #e0e0e0;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+        
+        body.inverted .item-chance,
+        body.cosmic .item-chance,
+        body.void .item-chance {
+            background: #555;
+            color: #ccc;
+        }
+        
+        /* Цвета для различных типов предметов */
+        .common { color: #95a5a6; }
+        .common-sphere { background: #95a5a6; }
+        .uncommon { color: #3498db; }
+        .uncommon-sphere { background: #3498db; }
+        .rare { color: #2ecc71; }
+        .rare-sphere { background: #2ecc71; }
+        .improved { color: #f1c40f; }
+        .improved-sphere { background: #f1c40f; }
+        .epic { color: #e67e22; }
+        .epic-sphere { background: #e67e22; }
+        .legendary { color: #e74c3c; }
+        .legendary-sphere { background: #e74c3c; }
+        .mythical { color: #9b59b6; }
+        .mythical-sphere { background: #9b59b6; }
+        .shadow-light { 
+            background: linear-gradient(to right, #2c3e50, #8e44ad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .shadow-light-sphere { 
+            background: linear-gradient(45deg, #2c3e50, #8e44ad);
+        }
+        .purple { color: #8e44ad; }
+        .purple-sphere { background: #8e44ad; }
+        .king { color: #d35400; }
+        .king-sphere { background: #d35400; }
+        .mega { color: #c0392b; }
+        .mega-sphere { background: #c0392b; }
+        .angel { color: #16a085; }
+        .angel-sphere { background: #16a085; }
+        .divine { 
+            background: linear-gradient(to right, #2980b9, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .divine-sphere { 
+            background: linear-gradient(45deg, #2980b9, #e74c3c);
+        }
+        .eternity { color: #2c3e50; }
+        .eternity-sphere { background: #2c3e50; }
+        .heart { color: #e74c3c; }
+        .heart-sphere { background: #e74c3c; }
+        .error { color: #8e44ad; }
+        .error-sphere { background: #8e44ad; }
+        .meteor { color: #d35400; }
+        .meteor-sphere { background: #d35400; }
+        .invert { color: #000; }
+        .invert-sphere { background: #000; }
+        .cosmos { color: #3498db; }
+        .cosmos-sphere { background: #3498db; }
+        .infinity { color: #9b59b6; }
+        .infinity-sphere { background: #9b59b6; }
+        
+        /* Анимации */
+        .animation-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            flex-direction: column;
+        }
+        
+        body.inverted .animation-overlay,
+        body.cosmic .animation-overlay,
+        body.void .animation-overlay {
+            background: rgba(0, 0, 0, 0.95);
+        }
+        
+        .divine-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #e74c3c;
+            animation: shake 0.1s infinite;
+        }
+        
+        .eternity-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #2c3e50;
+            animation: pulse 2s infinite;
+        }
+        
+        .heart-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #e74c3c;
+            animation: heartbeat 1s infinite;
+        }
+        
+        .error-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #8e44ad;
+            animation: glitch 1s infinite;
+        }
+        
+        .meteor-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #d35400;
+            animation: meteorFall 2s infinite;
+        }
+        
+        .invert-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #000;
+            animation: invertColors 3s infinite;
+        }
+        
+        .cosmos-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #3498db;
+            animation: cosmicPulse 2s infinite;
+        }
+        
+        .infinity-text {
+            font-size: 60px;
+            font-weight: bold;
+            color: #9b59b6;
+            animation: infiniteSpin 5s infinite;
+        }
+        
+        @keyframes shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(5px, 5px) rotate(5deg); }
+            50% { transform: translate(0, 0) rotate(0deg); }
+            75% { transform: translate(-5px, 5px) rotate(-5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); }
+            80% { transform: translate(5px, -5px); }
+            100% { transform: translate(0); }
+        }
+        
+        @keyframes meteorFall {
+            0% { transform: translateY(-100vh) rotate(0deg); }
+            100% { transform: translateY(100vh) rotate(360deg); }
+        }
+        
+        @keyframes invertColors {
+            0% { filter: invert(0); }
+            50% { filter: invert(1); }
+            100% { filter: invert(0); }
+        }
+        
+        @keyframes cosmicPulse {
+            0% { text-shadow: 0 0 5px #3498db, 0 0 10px #3498db, 0 0 15px #3498db; }
+            50% { text-shadow: 0 0 10px #3498db, 0 0 20px #3498db, 0 0 30px #3498db; }
+            100% { text-shadow: 0 0 5px #3498db, 0 0 10px #3498db, 0 0 15px #3498db; }
+        }
+        
+        @keyframes infiniteSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .explosion {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: explode 1s forwards;
+        }
+        
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(20); opacity: 0; }
+        }
+        
+        .white-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 101;
+            flex-direction: column;
+        }
+        
+        .black-text {
+            font-size: 24px;
+            color: black;
+            text-align: center;
+            max-width: 80%;
+        }
+        
+        .meteor {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, #d35400, #e74c3c);
+            border-radius: 50%;
+            z-index: 99;
+            animation: meteorFall 2s linear forwards;
+        }
+        
+        .flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 98;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .flash.active {
+            animation: flash 0.5s;
+        }
+        
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        @media (max-width: 768px) {
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .result {
+                font-size: 28px;
+                padding: 10px 20px;
+            }
+            
+            .spin-btn {
+                padding: 15px 30px;
+                font-size: 18px;
+            }
+            
+            .inventory-grid {
+                grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="black-hole"></div>
+        <header>
+            <h1>ИГРА НА УДАЧУ</h1>
+            <div class="stats">
+                <div class="coins">Монеты: <span id="coins">0</span></div>
+                <div class="cooldown">Перезарядка: <span id="cooldown">5.0</span> сек</div>
+            </div>
+            <div class="save-buttons">
+                <button class="save-btn" id="save-btn">Сохранить</button>
+                <button class="save-btn" id="load-btn">Загрузить</button>
+                <button class="save-btn" id="delete-save-btn">Удалить сохранение</button>
+            </div>
+        </header>
+        
+        <div class="result-area">
+            <div class="result-label">Результат:</div>
+            <div class="result" id="result">Нажмите "Крутить" чтобы начать</div>
+        </div>
+        
+        <button class="spin-btn" id="spin-btn">Крутить (5.0 сек) <span class="decoration" id="decoration"></span></button>
+        
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="shop">Магазин</button>
+            <button class="tab-btn" data-tab="inventory">Инвентарь</button>
+            <button class="tab-btn" data-tab="craft">Крафт</button>
+        </div>
+        
+        <div class="tab-content active" id="shop">
+            <h2>Магазин улучшений</h2>
+            <div class="shop-items">
+                <div class="shop-item">
+                    <span>Уменьшить перезарядку на 0.5 сек</span>
+                    <button class="shop-btn" id="upgrade-cooldown">25 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Алмаз (след. прокрутка: 70% Фиолетовый, 30% КОРОЛЬ)</span>
+                    <button class="shop-btn" id="buy-diamond">5000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Декор для кнопки</span>
+                    <button class="shop-btn" id="buy-decoration">100 монет</button>
+                </div>
+            </div>
+            
+            <div class="luck-items">
+                <h3>Улучшение удачи</h3>
+                <div class="shop-item">
+                    <span>Удалить Обычный</span>
+                    <button class="shop-btn" id="remove-common">100 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Необычный</span>
+                    <button class="shop-btn" id="remove-uncommon">200 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Редкий</span>
+                    <button class="shop-btn" id="remove-rare">325 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Повышенный</span>
+                    <button class="shop-btn" id="remove-improved">500 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Эпический</span>
+                    <button class="shop-btn" id="remove-epic">1000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Легендарный</span>
+                    <button class="shop-btn" id="remove-legendary">2000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Мифический</span>
+                    <button class="shop-btn" id="remove-mythical">3500 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Тень/Свет</span>
+                    <button class="shop-btn" id="remove-shadow-light">5000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить Фиолетовый</span>
+                    <button class="shop-btn" id="remove-purple">7500 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить КОРОЛЬ</span>
+                    <button class="shop-btn" id="remove-king">10000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить АНГЕЛ</span>
+                    <button class="shop-btn" id="remove-angel">25000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить БОЖЕСТВЕННЫЙ</span>
+                    <button class="shop-btn" id="remove-divine">50000 монет</button>
+                </div>
+                <div class="shop-item">
+                    <span>Удалить СЕРДЦЕ</span>
+                    <button class="shop-btn" id="remove-heart">100000 монет</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="inventory">
+            <h2>Инвентарь</h2>
+            <div class="inventory-grid" id="inventory-grid">
+                <!-- Здесь будут отображаться предметы инвентаря -->
+            </div>
+        </div>
+        
+        <div class="tab-content" id="craft">
+            <h2>Крафт</h2>
+            <div class="craft-item">
+                <div class="craft-title">Большая сфера обычного</div>
+                <div class="craft-recipe">
+                    <span>10x</span><div class="craft-sphere common-sphere"></div><span>Обычный</span>
+                </div>
+                <button class="craft-btn" id="craft-common-large">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Большая сфера необычного</div>
+                <div class="craft-recipe">
+                    <span>10x</span><div class="craft-sphere uncommon-sphere"></div><span>Необычный</span>
+                </div>
+                <button class="craft-btn" id="craft-uncommon-large">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Зелье монет</div>
+                <div class="craft-recipe">
+                    <span>1x</span><div class="craft-sphere common-sphere"></div><span>Большая обычная</span>
+                    <span>+ 1x</span><div class="craft-sphere uncommon-sphere"></div><span>Большая необычная</span>
+                </div>
+                <button class="craft-btn" id="craft-coin-potion">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Зелье монет II</div>
+                <div class="craft-recipe">
+                    <span>3x</span><div class="craft-sphere rare-sphere"></div><span>Редкий</span>
+                    <span>+ 2x</span><div class="craft-sphere legendary-sphere"></div><span>Легендарный</span>
+                    <span>+ 1x</span><div class="craft-sphere mythical-sphere"></div><span>Мифический</span>
+                    <span>+ 1x</span><div class="craft-sphere shadow-light-sphere"></div><span>Тень/Свет</span>
+                </div>
+                <button class="craft-btn" id="craft-coin-potion-2">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Инь и Янь медаль</div>
+                <div class="craft-recipe">
+                    <span>5x</span><div class="craft-sphere shadow-light-sphere"></div><span>Тень/Свет</span>
+                </div>
+                <button class="craft-btn" id="craft-yin-yang">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Зелье сфер</div>
+                <div class="craft-recipe">
+                    <span>1x</span><div class="craft-sphere king-sphere"></div><span>КОРОЛЬ</span>
+                    <span>+ 2x</span><div class="craft-sphere purple-sphere"></div><span>Фиолетовый</span>
+                </div>
+                <button class="craft-btn" id="craft-sphere-potion">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Рука бога</div>
+                <div class="craft-recipe">
+                    <span>1x</span><div class="craft-sphere divine-sphere"></div><span>БОЖЕСТВЕННЫЙ</span>
+                    <span>+ 1x</span><div class="craft-sphere eternity-sphere"></div><span>ВЕЧНОСТЬ</span>
+                </div>
+                <button class="craft-btn" id="craft-god-hand">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Зелье сфер II</div>
+                <div class="craft-recipe">
+                    <span>2x</span><div class="craft-sphere king-sphere"></div><span>КОРОЛЬ</span>
+                    <span>+ 2x</span><div class="craft-sphere angel-sphere"></div><span>АНГЕЛ</span>
+                </div>
+                <button class="craft-btn" id="craft-sphere-potion-2">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Глитч предмет</div>
+                <div class="craft-recipe">
+                    <span>1x</span><div class="craft-sphere divine-sphere"></div><span>БОЖЕСТВЕННЫЙ</span>
+                    <span>+ 1x</span><div class="craft-sphere heart-sphere"></div><span>СЕРДЦЕ</span>
+                    <span>+ 1x</span><div class="craft-sphere eternity-sphere"></div><span>ВЕЧНОСТЬ</span>
+                    <span>+ 1x</span><div class="craft-sphere error-sphere"></div><span>ERROR</span>
+                </div>
+                <button class="craft-btn" id="craft-glitch">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Свиток спокойствия</div>
+                <div class="craft-recipe">
+                    <span>1x</span><div class="craft-sphere eternity-sphere"></div><span>ВЕЧНОСТЬ</span>
+                    <span>+ 3x</span><div class="craft-sphere divine-sphere"></div><span>БОЖЕСТВЕННЫЙ</span>
+                </div>
+                <button class="craft-btn" id="craft-scroll">Создать</button>
+            </div>
+            <div class="craft-item">
+                <div class="craft-title">Рубин</div>
+                <div class="craft-recipe">
+                    <span>10x</span><div class="craft-sphere purple-sphere"></div><span>Фиолетовый</span>
+                    <span>+ 1x</span><div class="craft-sphere king-sphere"></div><span>КОРОЛЬ</span>
+                </div>
+                <button class="craft-btn" id="craft-ruby">Создать</button>
+            </div>
+        </div>
+        
+        <div class="discovered">
+            <h3>Открытые предметы</h3>
+            <div class="items-list" id="items-list">
+                <!-- Здесь будут отображаться открытые предметы -->
+            </div>
+        </div>
+    </div>
+
+    <div class="flash"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const spinBtn = document.getElementById('spin-btn');
+            const result = document.getElementById('result');
+            const coinsElement = document.getElementById('coins');
+            const cooldownElement = document.getElementById('cooldown');
+            const itemsList = document.getElementById('items-list');
+            const inventoryGrid = document.getElementById('inventory-grid');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const saveBtn = document.getElementById('save-btn');
+            const loadBtn = document.getElementById('load-btn');
+            const deleteSaveBtn = document.getElementById('delete-save-btn');
+            const decoration = document.getElementById('decoration');
+            const flash = document.querySelector('.flash');
+            const blackHole = document.querySelector('.black-hole');
+            
+            // Кнопки магазина
+            const upgradeCooldownBtn = document.getElementById('upgrade-cooldown');
+            const removeCommonBtn = document.getElementById('remove-common');
+            const removeUncommonBtn = document.getElementById('remove-uncommon');
+            const removeRareBtn = document.getElementById('remove-rare');
+            const removeImprovedBtn = document.getElementById('remove-improved');
+            const removeEpicBtn = document.getElementById('remove-epic');
+            const removeLegendaryBtn = document.getElementById('remove-legendary');
+            const removeMythicalBtn = document.getElementById('remove-mythical');
+            const removeShadowLightBtn = document.getElementById('remove-shadow-light');
+            const removePurpleBtn = document.getElementById('remove-purple');
+            const removeKingBtn = document.getElementById('remove-king');
+            const removeAngelBtn = document.getElementById('remove-angel');
+            const removeDivineBtn = document.getElementById('remove-divine');
+            const removeHeartBtn = document.getElementById('remove-heart');
+            const buyDiamondBtn = document.getElementById('buy-diamond');
+            const buyDecorationBtn = document.getElementById('buy-decoration');
+            
+            // Кнопки крафта
+            const craftCommonLargeBtn = document.getElementById('craft-common-large');
+            const craftUncommonLargeBtn = document.getElementById('craft-uncommon-large');
+            const craftCoinPotionBtn = document.getElementById('craft-coin-potion');
+            const craftCoinPotion2Btn = document.getElementById('craft-coin-potion-2');
+            const craftYinYangBtn = document.getElementById('craft-yin-yang');
+            const craftSpherePotionBtn = document.getElementById('craft-sphere-potion');
+            const craftGodHandBtn = document.getElementById('craft-god-hand');
+            const craftSpherePotion2Btn = document.getElementById('craft-sphere-potion-2');
+            const craftGlitchBtn = document.getElementById('craft-glitch');
+            const craftScrollBtn = document.getElementById('craft-scroll');
+            const craftRubyBtn = document.getElementById('craft-ruby');
+            
+            // Игровые переменные
+            let coins = 0;
+            let cooldown = 5.0;
+            let cooldownUpgrades = 0;
+            let canSpin = true;
+            let discoveredItems = new Map();
+            let inventory = {};
+            let activeEffects = {
+                coinMultiplier: 1,
+                nextItem: null,
+                sphereChance: 0,
+                cooldownReduction: 0,
+                autoSpin: false,
+                cosmicTheme: false,
+                voidTheme: false,
+                invertedTheme: false,
+                sphereChanceMultiplier: 1
+            };
+            
+            // Настройки
+            let settings = {
+                disableDivineAnimation: false
+            };
+            
+            // Временные эффекты
+            let diamondActive = false;
+            let hasDecoration = false;
+            
+            // Шансы выпадения предметов (в порядке убывания редкости)
+            const items = [
+                { name: "Обычный", chance: 1/3, reward: 1, removed: false, color: "common", sphere: "common-sphere" },
+                { name: "Необычный", chance: 1/5, reward: 3, removed: false, color: "uncommon", sphere: "uncommon-sphere" },
+                { name: "Редкий", chance: 1/8, reward: 5, removed: false, color: "rare", sphere: "rare-sphere" },
+                { name: "Повышенный", chance: 1/12, reward: 8, removed: false, color: "improved", sphere: "improved-sphere" },
+                { name: "Эпический", chance: 1/15, reward: 10, removed: false, color: "epic", sphere: "epic-sphere" },
+                { name: "Легендарный", chance: 1/20, reward: 15, removed: false, color: "legendary", sphere: "legendary-sphere" },
+                { name: "Мифический", chance: 1/25, reward: 25, removed: false, color: "mythical", sphere: "mythical-sphere" },
+                { name: "Тень/Свет", chance: 1/50, reward: 40, removed: false, color: "shadow-light", sphere: "shadow-light-sphere" },
+                { name: "Фиолетовый", chance: 1/75, reward: 60, removed: false, color: "purple", sphere: "purple-sphere" },
+                { name: "КОРОЛЬ", chance: 1/100, reward: 90, removed: false, color: "king", sphere: "king-sphere" },
+                { name: "МЕГА", chance: 1/150, reward: 125, removed: false, color: "mega", sphere: "mega-sphere" },
+                { name: "АНГЕЛ", chance: 1/200, reward: 200, removed: false, color: "angel", sphere: "angel-sphere" },
+                { name: "БОЖЕСТВЕННЫЙ", chance: 1/500, reward: 500, removed: false, color: "divine", sphere: "divine-sphere" },
+                { name: "ВЕЧНОСТЬ", chance: 1/3333, reward: 2500, removed: false, color: "eternity", sphere: "eternity-sphere" },
+                { name: "СЕРДЦЕ", chance: 1/1666, reward: 1000, removed: false, color: "heart", sphere: "heart-sphere" },
+                { name: "ERROR", chance: 1/5000, reward: 4004, removed: false, color: "error", sphere: "error-sphere" },
+                { name: "МЕТЕОР", chance: 1/6500, reward: 6666, removed: false, color: "meteor", sphere: "meteor-sphere" },
+                { name: "ПЕРЕВЕРНУТЬ", chance: 1/10000, reward: 10000, removed: false, color: "invert", sphere: "invert-sphere" },
+                { name: "К С М О С", chance: 1/15000, reward: 20000, removed: false, color: "cosmos", sphere: "cosmos-sphere" },
+                { name: "Б Е С С К О Н Е Ч Н О С Т Ь", chance: 1/20000, reward: 50000, removed: false, color: "infinity", sphere: "infinity-sphere" }
+            ];
+            
+            // Инициализация инвентаря
+            function initInventory() {
+                for (const item of items) {
+                    inventory[item.name] = 0;
+                }
+                inventory["Большая сфера обычного"] = 0;
+                inventory["Большая сфера необычного"] = 0;
+                inventory["Зелье монет"] = 0;
+                inventory["Зелье монет II"] = 0;
+                inventory["Инь и Янь медаль"] = 0;
+                inventory["Зелье сфер"] = 0;
+                inventory["Рука бога"] = 0;
+                inventory["Зелье сфер II"] = 0;
+                inventory["Глитч предмет"] = 0;
+                inventory["Свиток спокойствия"] = 0;
+                inventory["Рубин"] = 0;
+                inventory["Алмаз"] = 0;
+            }
+            
+            // Обновление отображения монет
+            function updateCoins() {
+                coinsElement.textContent = coins;
+            }
+            
+            // Обновление отображения перезарядки
+            function updateCooldown() {
+                const actualCooldown = Math.max(0.1, cooldown - activeEffects.cooldownReduction);
+                cooldownElement.textContent = actualCooldown.toFixed(1);
+                spinBtn.textContent = `Крутить (${actualCooldown.toFixed(1)} сек)` + (hasDecoration ? " ✨" : "");
+            }
+            
+            // Переключение вкладок
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tab = btn.getAttribute('data-tab');
+                    
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    document.getElementById(tab).classList.add('active');
+                    
+                    if (tab === 'inventory') {
+                        updateInventoryDisplay();
+                    }
+                });
+            });
+            
+            // Функция "кручения"
+            function spin() {
+                if (!canSpin) return;
+                
+                canSpin = false;
+                spinBtn.disabled = true;
+                
+                // Определение результата после небольшой задержки
+                setTimeout(() => {
+                    let selectedItem;
+                    
+                    // Проверяем, есть ли активный эффект следующего предмета
+                    if (activeEffects.nextItem) {
+                        selectedItem = items.find(item => item.name === activeEffects.nextItem);
+                        activeEffects.nextItem = null;
+                    } 
+                    // Проверяем, активен ли алмаз
+                    else if (diamondActive) {
+                        diamondActive = false;
+                        if (Math.random() <= 0.7) {
+                            selectedItem = items.find(item => item.name === "Фиолетовый");
+                        } else {
+                            selectedItem = items.find(item => item.name === "КОРОЛЬ");
+                        }
+                    } else {
+                        // Вычисление результата на основе шансов
+                        let random = Math.random();
+                        let cumulativeChance = 0;
+                        
+                        // Сначала вычисляем общую сумму шансов доступных предметов
+                        let totalChance = 0;
+                        for (const item of items) {
+                            if (!item.removed) {
+                                totalChance += item.chance;
+                            }
+                        }
+                        
+                        // Нормализуем шансы и выбираем предмет
+                        for (const item of items) {
+                            if (item.removed) continue;
+                            
+                            // Нормализованный шанс с учетом удаленных предметов
+                            const normalizedChance = item.chance / totalChance;
+                            cumulativeChance += normalizedChance;
+                            
+                            if (random <= cumulativeChance) {
+                                selectedItem = item;
+                                break;
+                            }
+                        }
+                    }
+                    
+                    // Если все предметы удалены (маловероятно, но на всякий случай)
+                    if (!selectedItem) {
+                        selectedItem = items[items.length - 1];
+                    }
+                    
+                    // Добавление монет за выигрыш (с учетом множителя)
+                    const reward = Math.floor(selectedItem.reward * activeEffects.coinMultiplier * (activeEffects.cosmicTheme ? 3 : 1));
+                    coins += reward;
+                    updateCoins();
+                    
+                    // Добавление в открытые предметы, если еще не открыт
+                    if (!discoveredItems.has(selectedItem.name)) {
+                        addDiscoveredItem(selectedItem);
+                    } else {
+                        // Обновляем шанс, если предмет уже открыт
+                        updateDiscoveredItemChance(selectedItem);
+                    }
+                    
+                    // Проверка на выпадение сферы (25% шанс или 100% с активным эффектом)
+                    const sphereChance = activeEffects.sphereChance > 0 ? 1 : 0.25 * activeEffects.sphereChanceMultiplier;
+                    if (Math.random() <= sphereChance) {
+                        inventory[selectedItem.name]++;
+                        if (activeEffects.sphereChance > 0) activeEffects.sphereChance--;
+                        updateInventoryDisplay();
+                    }
+                    
+                    // Отображение результата (только название без информации о монетах)
+                    result.textContent = selectedItem.name;
+                    result.className = 'result';
+                    result.classList.add(selectedItem.color);
+                    
+                    // Проверка на специальные предметы для анимации
+                    if (selectedItem.name === "БОЖЕСТВЕННЫЙ" && !settings.disableDivineAnimation) {
+                        showDivineAnimation();
+                    } else if (selectedItem.name === "ВЕЧНОСТЬ") {
+                        showEternityAnimation();
+                    } else if (selectedItem.name === "СЕРДЦЕ") {
+                        showHeartAnimation();
+                    } else if (selectedItem.name === "ERROR") {
+                        showErrorAnimation();
+                    } else if (selectedItem.name === "МЕТЕОР") {
+                        showMeteorAnimation();
+                    } else if (selectedItem.name === "ПЕРЕВЕРНУТЬ") {
+                        showInvertAnimation();
+                    } else if (selectedItem.name === "К С М О С") {
+                        showCosmosAnimation();
+                    } else if (selectedItem.name === "Б Е С С К О Н Е Ч Н О С Т Ь") {
+                        showInfinityAnimation();
+                    }
+                    
+                    // Включение кнопки после перезарядки (с учетом уменьшения)
+                    const actualCooldown = Math.max(0.1, cooldown - activeEffects.cooldownReduction);
+                    let cooldownTime = actualCooldown * 1000;
+                    
+                    // Особые задержки для некоторых предметов
+                    if (selectedItem.name === "ПЕРЕВЕРНУТЬ") {
+                        cooldownTime = 4000;
+                    } else if (selectedItem.name === "К С М О С") {
+                        cooldownTime = 6643;
+                    } else if (selectedItem.name === "Б Е С С К О Н Е Ч Н О С Т Ь") {
+                        cooldownTime = 20000;
+                    }
+                    
+                    setTimeout(() => {
+                        canSpin = true;
+                        spinBtn.disabled = false;
+                        
+                        // Автопрокрутка, если активно
+                        if (activeEffects.autoSpin) {
+                            setTimeout(() => {
+                                if (canSpin) spin();
+                            }, 100);
+                        }
+                    }, cooldownTime);
+                    
+                }, 300); // Небольшая задержка для ощущения "кручения"
+            }
+            
+            // Добавление открытого предмета в список с отображением шанса
+            function addDiscoveredItem(item) {
+                const itemElement = document.createElement('div');
+                itemElement.classList.add('item');
+                itemElement.id = `item-${item.name}`;
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = item.name;
+                nameSpan.classList.add(item.color);
+                
+                const chanceSpan = document.createElement('span');
+                chanceSpan.classList.add('item-chance');
+                chanceSpan.textContent = `${(calculateRealChance(item) * 100).toFixed(4)}%`;
+                
+                itemElement.appendChild(nameSpan);
+                itemElement.appendChild(chanceSpan);
+                
+                itemsList.appendChild(itemElement);
+                discoveredItems.set(item.name, {element: itemElement, chanceSpan: chanceSpan});
+            }
+            
+            // Обновление шанса для открытого предмета
+            function updateDiscoveredItemChance(item) {
+                if (discoveredItems.has(item.name)) {
+                    const discoveredItem = discoveredItems.get(item.name);
+                    discoveredItem.chanceSpan.textContent = `${(calculateRealChance(item) * 100).toFixed(4)}%`;
+                }
+            }
+            
+            // Вычисление реального шанса с учетом удаленных предметов
+            function calculateRealChance(item) {
+                if (item.removed) return 0;
+                
+                let totalChance = 0;
+                for (const i of items) {
+                    if (!i.removed) {
+                        totalChance += i.chance;
+                    }
+                }
+                
+                return item.chance / totalChance;
+            }
+            
+            // Удаление предмета из списка открытых
+            function removeDiscoveredItem(itemName) {
+                if (discoveredItems.has(itemName)) {
+                    const discoveredItem = discoveredItems.get(itemName);
+                    discoveredItem.element.remove();
+                    discoveredItems.delete(itemName);
+                }
+            }
+            
+            // Обновление отображения инвентаря
+            function updateInventoryDisplay() {
+                inventoryGrid.innerHTML = '';
+                
+                for (const [itemName, count] of Object.entries(inventory)) {
+                    if (count > 0) {
+                        const item = items.find(i => i.name === itemName) || { sphere: 'common-sphere', color: 'common' };
+                        
+                        const itemElement = document.createElement('div');
+                        itemElement.classList.add('inventory-item');
+                        itemElement.innerHTML = `
+                            <div class="sphere ${item.sphere || 'common-sphere'}"></div>
+                            <div>${itemName}</div>
+                            <div>${count}</div>
+                        `;
+                        
+                        // Добавляем обработчик клика для использования предметов
+                        if (itemName.includes("Большая сфера") || itemName.includes("Зелье") || 
+                            itemName.includes("медаль") || itemName.includes("Рука бога") || 
+                            itemName.includes("Глитч") || itemName.includes("Свиток") || 
+                            itemName.includes("Рубин") || itemName.includes("Алмаз")) {
+                            itemElement.addEventListener('click', () => useInventoryItem(itemName));
+                        }
+                        
+                        inventoryGrid.appendChild(itemElement);
+                    }
+                }
+            }
+            
+            // Использование предмета из инвентаря
+            function useInventoryItem(itemName) {
+                if (inventory[itemName] > 0) {
+                    inventory[itemName]--;
+                    
+                    // Применяем эффекты в зависимости от предмета
+                    if (itemName === "Большая сфера обычного") {
+                        activeEffects.nextItem = "Обычный";
+                    } else if (itemName === "Большая сфера необычного") {
+                        activeEffects.nextItem = "Необычный";
+                    } else if (itemName === "Зелье монет") {
+                        activeEffects.coinMultiplier = 1.25;
+                        setTimeout(() => {
+                            activeEffects.coinMultiplier = 1;
+                        }, 60000); // 1 минута
+                    } else if (itemName === "Зелье монет II") {
+                        activeEffects.coinMultiplier = 1.75;
+                        setTimeout(() => {
+                            activeEffects.coinMultiplier = 1;
+                        }, 60000); // 1 минута
+                    } else if (itemName === "Инь и Янь медаль") {
+                        activeEffects.cooldownReduction += 0.4;
+                        setTimeout(() => {
+                            activeEffects.cooldownReduction -= 0.4;
+                            updateCooldown();
+                        }, 600000); // 10 минут
+                        updateCooldown();
+                    } else if (itemName === "Зелье сфер") {
+                        activeEffects.sphereChance += 5;
+                    } else if (itemName === "Рука бога") {
+                        activeEffects.coinMultiplier = 3.5;
+                        setTimeout(() => {
+                            activeEffects.coinMultiplier = 1;
+                        }, 300000); // 5 минут
+                    } else if (itemName === "Зелье сфер II") {
+                        activeEffects.sphereChance += 10;
+                    } else if (itemName === "Свиток спокойствия") {
+                        activeEffects.autoSpin = true;
+                        coins += 100;
+                        updateCoins();
+                        setTimeout(() => {
+                            activeEffects.autoSpin = false;
+                        }, 60000); // 1 минута
+                    } else if (itemName === "Рубин") {
+                        const rubyReward = Math.floor(Math.random() * 20001) + 5000;
+                        coins += rubyReward;
+                        updateCoins();
+                    } else if (itemName === "Алмаз") {
+                        diamondActive = true;
+                    }
+                    
+                    updateInventoryDisplay();
+                }
+            }
+            
+            // Настройка крафта
+            function setupCrafting() {
+                craftCommonLargeBtn.addEventListener('click', () => {
+                    if (inventory["Обычный"] >= 10) {
+                        inventory["Обычный"] -= 10;
+                        inventory["Большая сфера обычного"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftUncommonLargeBtn.addEventListener('click', () => {
+                    if (inventory["Необычный"] >= 10) {
+                        inventory["Необычный"] -= 10;
+                        inventory["Большая сфера необычного"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftCoinPotionBtn.addEventListener('click', () => {
+                    if (inventory["Большая сфера обычного"] >= 1 && inventory["Большая сфера необычного"] >= 1) {
+                        inventory["Большая сфера обычного"] -= 1;
+                        inventory["Большая сфера необычного"] -= 1;
+                        inventory["Зелье монет"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftCoinPotion2Btn.addEventListener('click', () => {
+                    if (inventory["Редкий"] >= 3 && inventory["Легендарный"] >= 2 && inventory["Мифический"] >= 1 && inventory["Тень/Свет"] >= 1) {
+                        inventory["Редкий"] -= 3;
+                        inventory["Легендарный"] -= 2;
+                        inventory["Мифический"] -= 1;
+                        inventory["Тень/Свет"] -= 1;
+                        inventory["Зелье монет II"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftYinYangBtn.addEventListener('click', () => {
+                    if (inventory["Тень/Свет"] >= 5) {
+                        inventory["Тень/Свет"] -= 5;
+                        inventory["Инь и Янь медаль"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftSpherePotionBtn.addEventListener('click', () => {
+                    if (inventory["КОРОЛЬ"] >= 1 && inventory["Фиолетовый"] >= 2) {
+                        inventory["КОРОЛЬ"] -= 1;
+                        inventory["Фиолетовый"] -= 2;
+                        inventory["Зелье сфер"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftGodHandBtn.addEventListener('click', () => {
+                    if (inventory["БОЖЕСТВЕННЫЙ"] >= 1 && inventory["ВЕЧНОСТЬ"] >= 1) {
+                        inventory["БОЖЕСТВЕННЫЙ"] -= 1;
+                        inventory["ВЕЧНОСТЬ"] -= 1;
+                        inventory["Рука бога"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftSpherePotion2Btn.addEventListener('click', () => {
+                    if (inventory["КОРОЛЬ"] >= 2 && inventory["АНГЕЛ"] >= 2) {
+                        inventory["КОРОЛЬ"] -= 2;
+                        inventory["АНГЕЛ"] -= 2;
+                        inventory["Зелье сфер II"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftGlitchBtn.addEventListener('click', () => {
+                    if (inventory["БОЖЕСТВЕННЫЙ"] >= 1 && inventory["СЕРДЦЕ"] >= 1 && inventory["ВЕЧНОСТЬ"] >= 1 && inventory["ERROR"] >= 1) {
+                        inventory["БОЖЕСТВЕННЫЙ"] -= 1;
+                        inventory["СЕРДЦЕ"] -= 1;
+                        inventory["ВЕЧНОСТЬ"] -= 1;
+                        inventory["ERROR"] -= 1;
+                        inventory["Глитч предмет"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftScrollBtn.addEventListener('click', () => {
+                    if (inventory["ВЕЧНОСТЬ"] >= 1 && inventory["БОЖЕСТВЕННЫЙ"] >= 3) {
+                        inventory["ВЕЧНОСТЬ"] -= 1;
+                        inventory["БОЖЕСТВЕННЫЙ"] -= 3;
+                        inventory["Свиток спокойствия"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+                
+                craftRubyBtn.addEventListener('click', () => {
+                    if (inventory["Фиолетовый"] >= 10 && inventory["КОРОЛЬ"] >= 1) {
+                        inventory["Фиолетовый"] -= 10;
+                        inventory["КОРОЛЬ"] -= 1;
+                        inventory["Рубин"]++;
+                        updateInventoryDisplay();
+                    }
+                });
+            }
+            
+            // Анимация для божественного предмета
+            function showDivineAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const divineText = document.createElement('div');
+                divineText.className = 'divine-text';
+                divineText.textContent = 'БОЖЕСТВЕННЫЙ';
+                
+                overlay.appendChild(divineText);
+                document.body.appendChild(overlay);
+                
+                // Создание взрыва через 5 секунд
+                setTimeout(() => {
+                    // Создаем много частиц взрыва
+                    for (let i = 0; i < 50; i++) {
+                        const explosion = document.createElement('div');
+                        explosion.className = 'explosion';
+                        explosion.style.backgroundColor = '#e74c3c';
+                        explosion.style.left = `${50 + Math.random() * 10 - 5}%`;
+                        explosion.style.top = `${50 + Math.random() * 10 - 5}%`;
+                        explosion.style.animationDelay = `${Math.random() * 0.5}s`;
+                        overlay.appendChild(explosion);
+                    }
+                    
+                    // Удаление оверлея после анимации
+                    setTimeout(() => {
+                        document.body.removeChild(overlay);
+                    }, 1500);
+                }, 5000);
+            }
+            
+            // Анимация для вечности
+            function showEternityAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const eternityText = document.createElement('div');
+                eternityText.className = 'eternity-text';
+                eternityText.textContent = 'ВЕЧНОСТЬ';
+                
+                overlay.appendChild(eternityText);
+                document.body.appendChild(overlay);
+                
+                // Постепенное заполнение белым
+                setTimeout(() => {
+                    const whiteOverlay = document.createElement('div');
+                    whiteOverlay.className = 'white-overlay';
+                    
+                    const blackText = document.createElement('div');
+                    blackText.className = 'black-text';
+                    blackText.textContent = 'быть вечным это быть достойный';
+                    
+                    whiteOverlay.appendChild(blackText);
+                    document.body.appendChild(whiteOverlay);
+                    
+                    // Удаление оверлея после анимации
+                    setTimeout(() => {
+                        document.body.removeChild(whiteOverlay);
+                        document.body.removeChild(overlay);
+                    }, 10000);
+                }, 2000);
+            }
+            
+            // Анимация для сердца
+            function showHeartAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const heartText = document.createElement('div');
+                heartText.className = 'heart-text';
+                heartText.textContent = 'СЕРДЦЕ';
+                
+                overlay.appendChild(heartText);
+                document.body.appendChild(overlay);
+                
+                // Создание взрыва через 10 секунд
+                setTimeout(() => {
+                    // Создаем много частиц взрыва
+                    for (let i = 0; i < 50; i++) {
+                        const explosion = document.createElement('div');
+                        explosion.className = 'explosion';
+                        explosion.style.backgroundColor = '#e74c3c';
+                        explosion.style.left = `${50 + Math.random() * 10 - 5}%`;
+                        explosion.style.top = `${50 + Math.random() * 10 - 5}%`;
+                        explosion.style.animationDelay = `${Math.random() * 0.5}s`;
+                        overlay.appendChild(explosion);
+                    }
+                    
+                    // Удаление оверлея после анимации
+                    setTimeout(() => {
+                        document.body.removeChild(overlay);
+                    }, 1500);
+                }, 10000);
+            }
+            
+            // Анимация для ошибки
+            function showErrorAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const errorText = document.createElement('div');
+                errorText.className = 'error-text';
+                errorText.textContent = 'ERROR';
+                
+                overlay.appendChild(errorText);
+                document.body.appendChild(overlay);
+                
+                // Эффект лагающих кнопок через 5 секунд
+                setTimeout(() => {
+                    // Здесь будет код для создания эффекта лагающих кнопок
+                    // В реальной реализации это было бы более сложно
+                    
+                    // Создание взрыва через 15 секунд
+                    setTimeout(() => {
+                        // Создаем много частиц взрыва
+                        for (let i = 0; i < 50; i++) {
+                            const explosion = document.createElement('div');
+                            explosion.className = 'explosion';
+                            explosion.style.backgroundColor = '#8e44ad';
+                            explosion.style.left = `${50 + Math.random() * 10 - 5}%`;
+                            explosion.style.top = `${50 + Math.random() * 10 - 5}%`;
+                            explosion.style.animationDelay = `${Math.random() * 0.5}s`;
+                            overlay.appendChild(explosion);
+                        }
+                        
+                        // Удаление оверлея после анимации
+                        setTimeout(() => {
+                            document.body.removeChild(overlay);
+                        }, 2248); // 2.248 секунды
+                    }, 15000);
+                }, 5000);
+            }
+            
+            // Анимация для метеора
+            function showMeteorAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const meteorText = document.createElement('div');
+                meteorText.className = 'meteor-text';
+                meteorText.textContent = 'МЕТЕОР';
+                
+                overlay.appendChild(meteorText);
+                document.body.appendChild(overlay);
+                
+                // Создаем метеоры
+                for (let i = 0; i < 20; i++) {
+                    setTimeout(() => {
+                        const meteor = document.createElement('div');
+                        meteor.className = 'meteor';
+                        meteor.style.left = `${Math.random() * 100}%`;
+                        meteor.style.top = '-50px';
+                        document.body.appendChild(meteor);
+                        
+                        setTimeout(() => {
+                            document.body.removeChild(meteor);
+                        }, 2000);
+                    }, i * 500);
+                }
+                
+                // Вспышка через 10 секунд
+                setTimeout(() => {
+                    flash.classList.add('active');
+                    setTimeout(() => {
+                        flash.classList.remove('active');
+                        document.body.removeChild(overlay);
+                    }, 500);
+                }, 10000);
+            }
+            
+            // Анимация для переворота
+            function showInvertAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const invertText = document.createElement('div');
+                invertText.className = 'invert-text';
+                invertText.textContent = 'ПЕРЕВЕРНУТЬ';
+                
+                overlay.appendChild(invertText);
+                document.body.appendChild(overlay);
+                
+                // Активируем инвертированные цвета
+                setTimeout(() => {
+                    document.body.classList.add('inverted');
+                    document.body.removeChild(overlay);
+                }, 4000);
+            }
+            
+            // Анимация для космоса
+            function showCosmosAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const cosmosText = document.createElement('div');
+                cosmosText.className = 'cosmos-text';
+                cosmosText.textContent = 'К С М О С';
+                
+                overlay.appendChild(cosmosText);
+                document.body.appendChild(overlay);
+                
+                // Первая вспышка
+                setTimeout(() => {
+                    flash.classList.add('active');
+                    setTimeout(() => {
+                        flash.classList.remove('active');
+                        
+                        // Тряска кнопок
+                        spinBtn.style.animation = 'shake 0.1s infinite';
+                        
+                        // Вторая вспышка и космическая тема через 5 секунд
+                        setTimeout(() => {
+                            flash.classList.add('active');
+                            setTimeout(() => {
+                                flash.classList.remove('active');
+                                document.body.classList.add('cosmic');
+                                activeEffects.cosmicTheme = true;
+                                spinBtn.style.animation = '';
+                                document.body.removeChild(overlay);
+                                
+                                // Отключаем космическую тему через 20 секунд
+                                setTimeout(() => {
+                                    document.body.classList.remove('cosmic');
+                                    activeEffects.cosmicTheme = false;
+                                }, 20000);
+                            }, 500);
+                        }, 5000);
+                    }, 500);
+                }, 1000);
+            }
+            
+            // Анимация для бесконечности
+            function showInfinityAnimation() {
+                const overlay = document.createElement('div');
+                overlay.className = 'animation-overlay';
+                
+                const infinityText = document.createElement('div');
+                infinityText.className = 'infinity-text';
+                infinityText.textContent = 'Б Е С С К О Н Е Ч Н О С Т Ь';
+                
+                overlay.appendChild(infinityText);
+                document.body.appendChild(overlay);
+                
+                // Черная вспышка
+                setTimeout(() => {
+                    overlay.style.background = 'black';
+                    infinityText.style.color = 'white';
+                    
+                    // Черная дыра
+                    blackHole.classList.add('active');
+                    
+                    // Анимация разделения текста
+                    setTimeout(() => {
+                        infinityText.innerHTML = 'Б  Е  С  С  К  О  Н  Е  Ч  Н  О  С  Т  Ь';
+                        
+                        // Пустотная тема
+                        setTimeout(() => {
+                            document.body.classList.add('void');
+                            activeEffects.voidTheme = true;
+                            activeEffects.sphereChanceMultiplier = 1.9;
+                            document.body.removeChild(overlay);
+                            
+                            // Отключаем пустотную тему через 60 секунд
+                            setTimeout(() => {
+                                document.body.classList.remove('void');
+                                activeEffects.voidTheme = false;
+                                activeEffects.sphereChanceMultiplier = 1;
+                                blackHole.classList.remove('active');
+                            }, 60000);
+                        }, 5000);
+                    }, 5000);
+                }, 2000);
+            }
+            
+            // Сохранение игры
+            function saveGame() {
+                const saveData = {
+                    coins: coins,
+                    cooldown: cooldown,
+                    cooldownUpgrades: cooldownUpgrades,
+                    inventory: inventory,
+                    discoveredItems: Array.from(discoveredItems.keys()),
+                    items: items.map(item => ({
+                        name: item.name,
+                        removed: item.removed
+                    })),
+                    settings: settings,
+                    hasDecoration: hasDecoration
+                };
+                
+                localStorage.setItem('luckGameSave', JSON.stringify(saveData));
+                alert('Игра сохранена!');
+            }
+            
+            // Загрузка игры
+            function loadGame() {
+                const saveData = localStorage.getItem('luckGameSave');
+                
+                if (saveData) {
+                    const data = JSON.parse(saveData);
+                    
+                    coins = data.coins;
+                    cooldown = data.cooldown;
+                    cooldownUpgrades = data.cooldownUpgrades;
+                    inventory = data.inventory;
+                    hasDecoration = data.hasDecoration || false;
+                    
+                    // Восстанавливаем удаленные предметы
+                    if (data.items) {
+                        for (const itemData of data.items) {
+                            const item = items.find(i => i.name === itemData.name);
+                            if (item) {
+                                item.removed = itemData.removed;
+                            }
+                        }
+                    }
+                    
+                    // Восстанавливаем настройки
+                    if (data.settings) {
+                        settings = data.settings;
+                    }
+                    
+                    // Восстанавливаем открытые предметы
+                    discoveredItems.clear();
+                    itemsList.innerHTML = '';
+                    if (data.discoveredItems) {
+                        for (const itemName of data.discoveredItems) {
+                            const item = items.find(i => i.name === itemName);
+                            if (item) {
+                                addDiscoveredItem(item);
+                            }
+                        }
+                    }
+                    
+                    updateCoins();
+                    updateCooldown();
+                    updateInventoryDisplay();
+                    
+                    alert('Игра загружена!');
+                } else {
+                    alert('Нет сохраненной игры!');
+                }
+            }
+            
+            // Удаление сохранения
+            function deleteSave() {
+                localStorage.removeItem('luckGameSave');
+                alert('Сохранение удалено!');
+            }
+            
+            // Покупка алмаза
+            function buyDiamond() {
+                if (coins >= 5000) {
+                    coins -= 5000;
+                    inventory["Алмаз"] = (inventory["Алмаз"] || 0) + 1;
+                    updateCoins();
+                    updateInventoryDisplay();
+                }
+            }
+            
+            // Покупка декора
+            function buyDecoration() {
+                if (coins >= 100) {
+                    coins -= 100;
+                    hasDecoration = true;
+                    updateCoins();
+                    updateCooldown();
+                }
+            }
+            
+            // Улучшение перезарядки
+            function upgradeCooldown() {
+                if (coins >= 25 && cooldownUpgrades < 9) {
+                    coins -= 25;
+                    cooldown -= 0.5;
+                    cooldownUpgrades++;
+                    updateCoins();
+                    updateCooldown();
+                    
+                    if (cooldownUpgrades >= 9) {
+                        upgradeCooldownBtn.disabled = true;
+                        upgradeCooldownBtn.textContent = "Макс. уровень";
+                    }
+                }
+            }
+            
+            // Удаление предмета
+            function removeItem(itemName) {
+                const item = items.find(i => i.name === itemName);
+                if (item && !item.removed && coins >= getRemoveCost(itemName)) {
+                    coins -= getRemoveCost(itemName);
+                    item.removed = true;
+                    updateCoins();
+                    
+                    // Обновляем шансы для всех открытых предметов
+                    discoveredItems.forEach((value, key) => {
+                        const discoveredItem = items.find(i => i.name === key);
+                        if (discoveredItem) {
+                            updateDiscoveredItemChance(discoveredItem);
+                        }
+                    });
+                    
+                    // Отключение кнопки после покупки
+                    const button = document.getElementById(`remove-${getItemId(itemName)}`);
+                    if (button) {
+                        button.disabled = true;
+                        button.textContent = "Удалено";
+                    }
+                }
+            }
+            
+            // Получение стоимости удаления предмета
+            function getRemoveCost(itemName) {
+                const costMap = {
+                    "Обычный": 100,
+                    "Необычный": 200,
+                    "Редкий": 325,
+                    "Повышенный": 500,
+                    "Эпический": 1000,
+                    "Легендарный": 2000,
+                    "Мифический": 3500,
+                    "Тень/Свет": 5000,
+                    "Фиолетовый": 7500,
+                    "КОРОЛЬ": 10000,
+                    "АНГЕЛ": 25000,
+                    "БОЖЕСТВЕННЫЙ": 50000,
+                    "СЕРДЦЕ": 100000
+                };
+                
+                return costMap[itemName] || 0;
+            }
+            
+            // Получение ID предмета для кнопки
+            function getItemId(itemName) {
+                const idMap = {
+                    "Обычный": "common",
+                    "Необычный": "uncommon",
+                    "Редкий": "rare",
+                    "Повышенный": "improved",
+                    "Эпический": "epic",
+                    "Легендарный": "legendary",
+                    "Мифический": "mythical",
+                    "Тень/Свет": "shadow-light",
+                    "Фиолетовый": "purple",
+                    "КОРОЛЬ": "king",
+                    "АНГЕЛ": "angel",
+                    "БОЖЕСТВЕННЫЙ": "divine",
+                    "СЕРДЦЕ": "heart"
+                };
+                
+                return idMap[itemName] || "";
+            }
+            
+            // Назначение обработчиков событий
+            spinBtn.addEventListener('click', spin);
+            saveBtn.addEventListener('click', saveGame);
+            loadBtn.addEventListener('click', loadGame);
+            deleteSaveBtn.addEventListener('click', deleteSave);
+            upgradeCooldownBtn.addEventListener('click', upgradeCooldown);
+            buyDiamondBtn.addEventListener('click', buyDiamond);
+            buyDecorationBtn.addEventListener('click', buyDecoration);
+            
+            removeCommonBtn.addEventListener('click', () => removeItem("Обычный"));
+            removeUncommonBtn.addEventListener('click', () => removeItem("Необычный"));
+            removeRareBtn.addEventListener('click', () => removeItem("Редкий"));
+            removeImprovedBtn.addEventListener('click', () => removeItem("Повышенный"));
+            removeEpicBtn.addEventListener('click', () => removeItem("Эпический"));
+            removeLegendaryBtn.addEventListener('click', () => removeItem("Легендарный"));
+            removeMythicalBtn.addEventListener('click', () => removeItem("Мифический"));
+            removeShadowLightBtn.addEventListener('click', () => removeItem("Тень/Свет"));
+            removePurpleBtn.addEventListener('click', () => removeItem("Фиолетовый"));
+            removeKingBtn.addEventListener('click', () => removeItem("КОРОЛЬ"));
+            removeAngelBtn.addEventListener('click', () => removeItem("АНГЕЛ"));
+            removeDivineBtn.addEventListener('click', () => removeItem("БОЖЕСТВЕННЫЙ"));
+            removeHeartBtn.addEventListener('click', () => removeItem("СЕРДЦЕ"));
+            
+            // Инициализация
+            initInventory();
+            setupCrafting();
+            updateCoins();
+            updateCooldown();
+            
+            // Автозагрузка при запуске
+            loadGame();
+        });
+    </script>
+</body>
+</html>
